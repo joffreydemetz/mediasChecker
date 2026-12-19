@@ -12,6 +12,9 @@ namespace JDZ\Medias;
 use JDZ\Medias\ExtraData;
 
 /**
+ * One folder to scan: its path from the public folder, its type and free
+ * extra data (image sizes…).
+ *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
 class MediasFolder
@@ -20,6 +23,11 @@ class MediasFolder
   public string $type;
   public ExtraData $extraData;
 
+  /**
+   * @param string               $path  from the public folder, with its trailing slash
+   * @param string               $type  media, assets, fonts or users
+   * @param array<string, mixed> $extraData
+   */
   public function __construct(string $path, string $type, array $extraData = [])
   {
     $this->path = $path;
@@ -31,6 +39,9 @@ class MediasFolder
     }
   }
 
+  /**
+   * path, type and the extra data, in one array.
+   */
   public function all(): array
   {
     return array_merge([
@@ -39,6 +50,11 @@ class MediasFolder
     ], $this->extraData->all());
   }
 
+  /**
+   * @param array<string, mixed> $properties
+   *
+   * @return $this
+   */
   public function sets(array $properties)
   {
     foreach ($properties as $key => $value) {
@@ -47,6 +63,11 @@ class MediasFolder
     return $this;
   }
 
+  /**
+   * Sets path or type, or else an extra data value.
+   *
+   * @return $this
+   */
   public function set(string $name, mixed $value)
   {
     if (property_exists($this, $name)) {

@@ -13,27 +13,49 @@ use JDZ\Medias\MediasList;
 use JDZ\Medias\MediasFolder;
 
 /**
+ * The entry point: the public folder, the folders to scan and the registry.
+ *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
 class Medias
 {
   private const DEFAULT_MEDIA_FOLDER = 'media';
+  /**
+   * The folder HTML content is matched against. Global to every instance;
+   * becomes a constructor option in 2.0.0 (see UPGRADE.md).
+   */
   public static string $mediaRootFolder = self::DEFAULT_MEDIA_FOLDER;
 
   protected string $publicPath;
   protected MediasList $mediaList;
 
+  /**
+   * @param string $publicPath the site's public folder
+   */
   public function __construct(string $publicPath)
   {
     $this->publicPath = $publicPath;
     $this->mediaList = new MediasList();
   }
 
+  /**
+   * The registry the parsers fill.
+   */
   public function getMedialist(): MediasList
   {
     return $this->mediaList;
   }
 
+  /**
+   * The default folders: the media root and its subfolders (and the
+   * configured ones), fonts/, assets/images/ and its subfolders. users/ is not
+   * in it: add it yourself if the site has one.
+   *
+   * @param object[] $configFolders each with a name (under the media root) and
+   *                                free extra data
+   *
+   * @return array<string, MediasFolder> keyed by path
+   */
   public function loadMediaFolders(array $configFolders = []): array
   {
     $folders = [];
@@ -82,12 +104,19 @@ class Medias
     return $folders;
   }
 
+  /**
+   * The files of each folder (not recursive), for MediasList::loadFiles().
+   *
+   * @param MediasFolder[] $folders
+   *
+   * @return array<string, object> keyed by path, each with folder, name and type
+   */
   public function loadMediafiles(array $folders): array
   {
     $files = [];
     foreach ($folders as $folder) {
       foreach ($this->mediaList->files($this->publicPath . '/' . $folder->path) as $file) {
-        $path = str_replace('.', '_', $folder->path . $file);
+        $path = $folder->path . $file;
         $files[$path] = (object)[
           'folder' => $folder->path,
           'name' => $file,

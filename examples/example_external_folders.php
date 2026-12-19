@@ -13,8 +13,9 @@ use JDZ\Medias\Medias;
 use JDZ\Medias\MediasFolder;
 use JDZ\Medias\MediasList;
 
-// Define the public path
-$publicPath = __DIR__ . '/../public';
+// The public folder: the package's test fixtures here, your site's public folder
+// in real use (media/, fonts/, assets/images/ under it)
+$publicPath = __DIR__ . '/../tests/Fixtures/public';
 
 // Create the Medias instance
 $medias = new Medias($publicPath);

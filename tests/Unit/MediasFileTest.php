@@ -120,11 +120,9 @@ class MediasFileTest extends TestCase
         $this->assertSame(['js/app.js (assets.js-image)'], $result);
     }
 
-    public function testRootPropertyIsUninitialized(): void
+    public function testRootPropertyDefaultsToFalse(): void
     {
-        $file = new MediasFile('media/', 'photo.jpg');
-        // $root is declared as bool but has no default; accessing it throws
-        $this->expectException(\Error::class);
-        $_ = $file->root;
+        // it had no default until 1.1.0: reading it threw an \Error
+        $this->assertFalse((new MediasFile('media/', 'photo.jpg'))->root);
     }
 }

@@ -10,6 +10,10 @@
 namespace JDZ\Medias;
 
 /**
+ * One file: where it is (folder, name, type), whether it exists on disk
+ * (physical) and every place it is referenced (db, tmpl, css, js, counted in
+ * occurences).
+ *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
 class MediasFile
@@ -18,7 +22,7 @@ class MediasFile
   public string $name;
   public string $type;
 
-  public bool $root;
+  public bool $root = false;
   public bool $ignore = false;
   public bool $physical = false;
   public int $occurences = 0;
@@ -27,6 +31,10 @@ class MediasFile
   public array $css = [];
   public array $js = [];
 
+  /**
+   * @param string $folder from the public folder, with its trailing slash
+   * @param string $type   media, assets, fonts or users
+   */
   public function __construct(string $folder, string $name, string $type = 'media')
   {
     $this->folder = $folder;
@@ -34,12 +42,23 @@ class MediasFile
     $this->type = $type;
   }
 
+  /**
+   * Marks the file as present on disk (or not).
+   *
+   * @return $this
+   */
   public function isPhysical(bool $physical = true)
   {
     $this->physical = $physical;
     return $this;
   }
 
+  /**
+   * One line per place the file is referenced, "path (type)", with $rootPath
+   * taken out of the file paths.
+   *
+   * @return string[]
+   */
   public function getOccurences(string $rootPath): array
   {
     $occurences = [];
