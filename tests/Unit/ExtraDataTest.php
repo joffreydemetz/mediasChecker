@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Medias\Tests\Unit;
 
 use JDZ\Medias\ExtraData;

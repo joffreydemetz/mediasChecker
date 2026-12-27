@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * (c) Joffrey Demetz <joffrey.demetz@gmail.com>
  *
@@ -8,8 +10,6 @@
  */
 
 namespace JDZ\Medias;
-
-use JDZ\Medias\ExtraData;
 
 /**
  * One folder to scan: its path from the public folder, its type and free
@@ -41,6 +41,8 @@ class MediasFolder
 
     /**
      * path, type and the extra data, in one array.
+     *
+     * @return array<string, mixed>
      */
     public function all(): array
     {
@@ -52,10 +54,8 @@ class MediasFolder
 
     /**
      * @param array<string, mixed> $properties
-     *
-     * @return $this
      */
-    public function sets(array $properties)
+    public function sets(array $properties): static
     {
         foreach ($properties as $key => $value) {
             $this->set($key, $value);
@@ -65,10 +65,8 @@ class MediasFolder
 
     /**
      * Sets path or type, or else an extra data value.
-     *
-     * @return $this
      */
-    public function set(string $name, mixed $value)
+    public function set(string $name, mixed $value): static
     {
         if (property_exists($this, $name)) {
             $this->{$name} = $value;

@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.0.0 — 2026-12-27
+
+PHP >= 8.5, tested on 8.5 and 8.6, with Symfony 7.4 and 8. The same references are counted. The 1.1 line
+stays open for fixes on PHP 8.2 to 8.4. How to move: [UPGRADE.md](UPGRADE.md).
+
+### Changed
+
+- The media root folder is an argument of `Medias` and `MediasList`. The static `Medias::$mediaRootFolder`
+  applied to every instance.
+- The properties of `MediasFile` are read only. `moveTo()`, `setIgnore()` and `addReference()` join
+  `isPhysical()` to write them.
+- `MediasList::get()` returns `?MediasFile`: `null`, not `false`, for an unknown path.
+- Every method declares its return type. Symfony 8 is accepted.
+- `declare(strict_types=1)` in every file.
+
+### Fixed
+
+- A media root folder other than `media` works: its references were not recognised, so every file under it
+  looked unused.
+- A file referenced before `loadFiles()` lists it is marked as on disk. It stayed "missing".
+
+### Tests
+
+- PHPUnit 13.
+
 ## 1.1.0
 
 PHP 8.2 to 8.6: tested on each, no deprecation (`failOnDeprecation` on).

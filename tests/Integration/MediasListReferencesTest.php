@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Medias\Tests\Integration;
 
-use JDZ\Medias\Medias;
 use JDZ\Medias\MediasFile;
 use JDZ\Medias\MediasList;
 use PHPUnit\Framework\TestCase;
@@ -21,7 +22,6 @@ class MediasListReferencesTest extends TestCase
         $this->dir = str_replace('\\', '/', sys_get_temp_dir()) . '/mc-refs-' . bin2hex(random_bytes(4)) . '/';
         mkdir($this->dir);
         $this->list = new MediasList();
-        Medias::$mediaRootFolder = 'media';
     }
 
     protected function tearDown(): void
@@ -30,7 +30,6 @@ class MediasListReferencesTest extends TestCase
             unlink($file);
         }
         rmdir($this->dir);
-        Medias::$mediaRootFolder = 'media';
     }
 
     private function write(string $name, string $content): void
@@ -40,9 +39,7 @@ class MediasListReferencesTest extends TestCase
 
     private function occurences(string $path): int
     {
-        $item = $this->list->get($path);
-
-        return false === $item ? -1 : $item->occurences;
+        return $this->list->get($path)->occurences ?? -1;
     }
 
     // ── UTF-8 in HTML ────────────────────────────────────────────

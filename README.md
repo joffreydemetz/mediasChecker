@@ -10,9 +10,9 @@ composer require jdz/mediaschecker
 
 ## Requirements
 
-- PHP 8.2 or higher (tested on 8.2 to 8.6)
+- PHP 8.5 or higher (tested on 8.5 and 8.6); on PHP 8.2 to 8.4, use the 1.1 line (`^1.1`)
 - ext-dom, ext-libxml
-- symfony/finder ^7.4
+- symfony/finder 7.4 or 8
 
 ## Usage
 
@@ -77,9 +77,9 @@ Namespace `JDZ\Medias\`.
 
 | Class | Description |
 |-------|-------------|
-| `Medias` | Entry point: `new Medias(string $publicPath)`, `getMedialist()`, `loadMediaFolders(array $configFolders = [])` (default folder set: `media/` and its subfolders, `fonts/`, `assets/images/` and its subfolders), `loadMediafiles(array $folders)`. The static `Medias::$mediaRootFolder` (default `media`) is the folder HTML content is matched against. |
-| `MediasList` | The registry, keyed by the file's path from the public folder (`media/gallery/a.jpg`): `loadFiles()`, `parseLayoutFiles()`, `parseCssFiles()`, `parseJsFiles()`, `parseDatabaseFieldValue()`, `parseDatabaseContentValue()`, `add()`, `has()`, `get()`, `all()`, `getMediaFolders()`, `files()`. Files and folders whose name starts with `_` are skipped. |
-| `MediasFile` | One file: `folder`, `name`, `type`, `physical`, `occurences`, and the `db` / `tmpl` / `css` / `js` reference lists; `getOccurences(string $rootPath)`. |
+| `Medias` | Entry point: `new Medias(string $publicPath, string $mediaRootFolder = 'media')`, `getMedialist()`, `loadMediaFolders(array $configFolders = [])` (default folder set: `media/` and its subfolders, `fonts/`, `assets/images/` and its subfolders), `loadMediafiles(array $folders)`. `$mediaRootFolder` is the folder of the media under the public folder: the parsers look for the references under it. |
+| `MediasList` | The registry (`new MediasList(string $mediaRootFolder = 'media')`), keyed by the file's path from the public folder (`media/gallery/a.jpg`): `loadFiles()`, `parseLayoutFiles()`, `parseCssFiles()`, `parseJsFiles()`, `parseDatabaseFieldValue()`, `parseDatabaseContentValue()`, `add()`, `has()`, `get()`, `all()`, `getMediaFolders()`, `files()`. Files and folders whose name starts with `_` are skipped. |
+| `MediasFile` | One file: `folder`, `name`, `type`, `physical`, `occurences`, and the `db` / `tmpl` / `css` / `js` reference lists, all read only; `getOccurences(string $rootPath)`. Written by `isPhysical(bool)`, `moveTo(string $folder, ?string $name = null)`, `setIgnore(bool)` and `addReference()`. |
 | `MediasFolder` | One folder to scan: `path`, `type` and free-form extra data (`all()`, `set()`, `sets()`). |
 | `ExtraData` | Key/value bag behind `MediasFolder`. |
 
@@ -89,7 +89,7 @@ The parsers take an optional callback (`?callable $cb`) that receives each parse
 
 ## Changelog
 
-[CHANGELOG.md](CHANGELOG.md). What 2.0.0 changes, and how to move: [UPGRADE.md](UPGRADE.md).
+[CHANGELOG.md](CHANGELOG.md). How to move from 1.x to 2.0.0: [UPGRADE.md](UPGRADE.md).
 
 ## Testing
 

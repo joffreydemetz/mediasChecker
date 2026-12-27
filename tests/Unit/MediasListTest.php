@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Medias\Tests\Unit;
 
-use JDZ\Medias\Medias;
 use JDZ\Medias\MediasFile;
 use JDZ\Medias\MediasList;
 use PHPUnit\Framework\TestCase;
@@ -15,11 +16,6 @@ class MediasListTest extends TestCase
     protected function setUp(): void
     {
         $this->list = new MediasList();
-    }
-
-    protected function tearDown(): void
-    {
-        Medias::$mediaRootFolder = 'media';
     }
 
     // ── CRUD operations ──────────────────────────────────────────
@@ -46,9 +42,9 @@ class MediasListTest extends TestCase
         $this->assertSame($file, $result);
     }
 
-    public function testGetReturnsFalseForMissing(): void
+    public function testGetReturnsNullForMissing(): void
     {
-        $this->assertFalse($this->list->get('nonexistent'));
+        $this->assertNull($this->list->get('nonexistent'));
     }
 
     public function testAllReturnsAllFiles(): void
@@ -280,13 +276,13 @@ class MediasListTest extends TestCase
 
     public function testParseDatabaseContentValueRespectsMediaRootFolder(): void
     {
-        Medias::$mediaRootFolder = 'custom';
+        $list = new MediasList('custom');
 
         $html = '<p><img src="media/photo.jpg" alt="Should be ignored"></p>';
-        $this->list->parseDatabaseContentValue($html, 'articles', 'content');
+        $list->parseDatabaseContentValue($html, 'articles', 'content');
 
-        // Should be ignored because mediaRootFolder is 'custom', not 'media'
-        $this->assertSame([], $this->list->all());
+        // Should be ignored because the media root folder is 'custom', not 'media'
+        $this->assertSame([], $list->all());
     }
 
     // ── splitFilenameParts via Reflection ─────────────────────────
@@ -477,5 +473,17 @@ class MediasListTest extends TestCase
     public function testFontsRegexConstant(): void
     {
         $this->assertSame('eot|svg|ttf|woff2?', MediasList::FONTS_REGEX);
+    }
+
+    /** 2.0.0: a file referenced before it is found on disk is marked as there */
+    public function testAFileFoundAfterItsReferenceIsPhysical(): void
+    {
+        $list = new MediasList();
+        $list->parseDatabaseFieldValue('late.jpg', 'page', 'image', 'media/');
+        $list->loadFiles([(object) ['folder' => 'media/', 'name' => 'late.jpg', 'type' => 'media']]);
+
+        $file = $list->get('media/late.jpg');
+        $this->assertSame([true, 1], [$file?->physical, $file?->occurences]);
+        $this->assertNull($list->get('media/none.jpg'));
     }
 }

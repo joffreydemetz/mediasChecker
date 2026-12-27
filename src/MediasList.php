@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * (c) Joffrey Demetz <joffrey.demetz@gmail.com>
  *
@@ -9,7 +11,6 @@
 
 namespace JDZ\Medias;
 
-use JDZ\Medias\MediasFile;
 use Symfony\Component\Finder\Finder;
 
 /**
@@ -23,18 +24,24 @@ use Symfony\Component\Finder\Finder;
  */
 class MediasList
 {
-    public const IMAGES_REGEX = 'jpe?g|gif|png|bmp|svg|webp';
-    public const DOCUMENTS_REGEX = 'pdf|docx?|xlsx?|pptx?|odt|ods|odp';
-    public const FONTS_REGEX = 'eot|svg|ttf|woff2?';
+    public const string IMAGES_REGEX = 'jpe?g|gif|png|bmp|svg|webp';
+    public const string DOCUMENTS_REGEX = 'pdf|docx?|xlsx?|pptx?|odt|ods|odp';
+    public const string FONTS_REGEX = 'eot|svg|ttf|woff2?';
 
+    /** @var array<string, MediasFile> keyed by path */
     private array $files = [];
+
+    /**
+     * @param string $mediaRootFolder the folder of the media, from the public folder, without a slash
+     */
+    public function __construct(private readonly string $mediaRootFolder = 'media') {}
 
     /**
      * Registers files found on disk (physical), as Medias::loadMediafiles() lists them.
      *
      * @param object[] $files each with folder, name and type
      */
-    public function loadFiles(array $files)
+    public function loadFiles(array $files): void
     {
         foreach ($files as $file) {
             $this->add(new MediasFile($file->folder, $file->name, $file->type), true);
@@ -55,21 +62,21 @@ class MediasList
             $this->add(new MediasFile($data->folder, $data->file, $data->type), false);
         }
 
-        $this->addPresenceInDatabase($data->folder . $data->file, $tableName, $columnName, $data->type . '.mediafile', $data->asset);
+        $this->addPresence('db', $data, $tableName . '.' . $columnName, $data->type . '.mediafile', $data->asset);
     }
 
     /**
      * Counts the <img src> and <a href> under the media root folder in a database
      * HTML value (read as UTF-8).
      */
-    public function parseDatabaseContentValue(string $value, string $tableName, string $columnName)
+    public function parseDatabaseContentValue(string $value, string $tableName, string $columnName): void
     {
         $root = $this->loadHtml($value);
 
         $images = $root->getElementsByTagName('img');
         if ($images->length) {
             foreach ($images as $img) {
-                if (false === strpos($img->getAttribute('src'), Medias::$mediaRootFolder . '/')) {
+                if (false === strpos($img->getAttribute('src'), $this->mediaRootFolder . '/')) {
                     continue;
                 }
 
@@ -77,14 +84,14 @@ class MediasList
                     continue;
                 }
 
-                $this->addPresenceInDatabase($data->folder . $data->file, $tableName, $columnName, $data->type . '.content-image');
+                $this->addPresence('db', $data, $tableName . '.' . $columnName, $data->type . '.content-image', false);
             }
         }
 
         $as = $root->getElementsByTagName('a');
         if ($as->length) {
             foreach ($as as $a) {
-                if (false === strpos($a->getAttribute('href'), Medias::$mediaRootFolder . '/')) {
+                if (false === strpos($a->getAttribute('href'), $this->mediaRootFolder . '/')) {
                     continue;
                 }
 
@@ -92,7 +99,7 @@ class MediasList
                     continue;
                 }
 
-                $this->addPresenceInDatabase($data->folder . $data->file, $tableName, $columnName, $data->type . '.content-link');
+                $this->addPresence('db', $data, $tableName . '.' . $columnName, $data->type . '.content-link', false);
             }
         }
     }
@@ -105,7 +112,7 @@ class MediasList
      * @param callable|null $cb       receives each reference (with its source
      *                               "filename") and returns it, to rewrite paths
      */
-    public function parseLayoutFiles(string $filesPath, array $fileExts = ['tmpl'], ?callable $cb = null)
+    public function parseLayoutFiles(string $filesPath, array $fileExts = ['tmpl'], ?callable $cb = null): void
     {
         $files = $this->files($filesPath, $fileExts, null, true);
 
@@ -134,7 +141,7 @@ class MediasList
                     if (false === ($data = $this->parseDomAsset($img->getAttribute('src'), $cb, $file))) {
                         continue;
                     }
-                    $this->addPresenceInTemplate($data->folder . $data->file, $file, $data->type . '.template-asset', $data->asset);
+                    $this->addPresence('tmpl', $data, $file, $data->type . '.template-asset', $data->asset);
                 }
             }
 
@@ -144,7 +151,7 @@ class MediasList
                     if (false === ($data = $this->parseDomAsset($a->getAttribute('href'), $cb, $file))) {
                         continue;
                     }
-                    $this->addPresenceInTemplate($data->folder . $data->file, $file, $data->type . '.template-link', $data->asset);
+                    $this->addPresence('tmpl', $data, $file, $data->type . '.template-link', $data->asset);
                 }
             }
         }
@@ -158,7 +165,7 @@ class MediasList
      * @param string[]      $fileExts extensions, matched whatever their case
      * @param callable|null $cb       as for parseLayoutFiles()
      */
-    public function parseCssFiles(string $filesPath, array $fileExts = ['css'], ?callable $cb = null)
+    public function parseCssFiles(string $filesPath, array $fileExts = ['css'], ?callable $cb = null): void
     {
         $files = $this->files($filesPath, $fileExts, null, true);
 
@@ -194,7 +201,7 @@ class MediasList
                     $value = str_replace('../../fonts/', 'fonts/', $url);
 
                     if (false !== ($data = $this->parseDomAsset($value, $cb, $file))) {
-                        $this->addPresenceInCss($data->folder . $data->file, $file, $data->type . '.css-font', $data->asset);
+                        $this->addPresence('css', $data, $file, $data->type . '.css-font', $data->asset);
                     }
 
                     continue;
@@ -203,7 +210,7 @@ class MediasList
                 $value = str_replace('../images/', 'assets/images/', $url);
 
                 if (false !== ($data = $this->parseDomAsset($value, $cb, $file))) {
-                    $this->addPresenceInCss($data->folder . $data->file, $file, $data->type . '.css-image', $data->asset);
+                    $this->addPresence('css', $data, $file, $data->type . '.css-image', $data->asset);
                 }
             }
         }
@@ -216,7 +223,7 @@ class MediasList
      * @param string[]      $fileExts extensions, matched whatever their case
      * @param callable|null $cb       as for parseLayoutFiles()
      */
-    public function parseJsFiles(string $filesPath, array $fileExts = ['js'], ?callable $cb = null)
+    public function parseJsFiles(string $filesPath, array $fileExts = ['js'], ?callable $cb = null): void
     {
         $files = $this->files($filesPath, $fileExts, null, true);
 
@@ -242,7 +249,7 @@ class MediasList
                     $value = $m[1][$i];
 
                     if (false !== ($data = $this->parseDomAsset($value, $cb, $file))) {
-                        $this->addPresenceInJs($data->folder . $data->file, $file, $data->type . '.js-image', $data->asset);
+                        $this->addPresence('js', $data, $file, $data->type . '.js-image', $data->asset);
                     }
                 }
             }
@@ -261,7 +268,8 @@ class MediasList
         }
 
         if (true === $exists) {
-            $item->isPhysical();
+            // the one registered: a reference may have come before the file on disk
+            $this->files[$path]->isPhysical();
         }
     }
 
@@ -275,16 +283,10 @@ class MediasList
 
     /**
      * @param string $path from the public folder, as the file's folder . name
-     *
-     * @return MediasFile|false
      */
-    public function get(string $path): object|false
+    public function get(string $path): ?MediasFile
     {
-        if (true === $this->has($path)) {
-            return $this->files[$path];
-        }
-
-        return false;
+        return $this->files[$path] ?? null;
     }
 
     /**
@@ -299,6 +301,8 @@ class MediasList
      * Every folder under $basePath . $path, recursively, as paths relative to
      * $basePath (give $basePath its trailing slash). Folders starting with "_" are
      * skipped.
+     *
+     * @param string[] $arbo what the list starts with
      *
      * @return string[]
      */
@@ -361,60 +365,15 @@ class MediasList
         return $files;
     }
 
-    private function addPresenceInDatabase(string $path, string $table, string $column, string $type, bool $asset = false): void
+    /**
+     * Counts a reference to a registered file (see MediasFile::addReference()).
+     */
+    private function addPresence(string $source, \stdClass $data, string $path, string $type, bool $asset): void
     {
-        if (false === ($item = $this->get($path))) {
-            throw new \Exception('MediasFile ' . $path . ' is not set');
-        }
+        $key = $data->folder . $data->file;
+        $item = $this->get($key) ?? throw new \Exception('MediasFile ' . $key . ' is not set');
 
-        $item->db[] = (object) [
-            'path' => $table . '.' . $column,
-            'type' => $type,
-            'asset' => $asset,
-        ];
-        $item->occurences++;
-    }
-
-    private function addPresenceInTemplate(string $path, string $filepath, string $type, bool $asset = true): void
-    {
-        if (false === ($item = $this->get($path))) {
-            throw new \Exception('MediasFile ' . $path . ' is not set');
-        }
-
-        $item->tmpl[] = (object) [
-            'path' => $filepath,
-            'type' => $type,
-            'asset' => $asset,
-        ];
-        $item->occurences++;
-    }
-
-    private function addPresenceInCss(string $path, string $filepath, string $type, bool $asset = true): void
-    {
-        if (false === ($item = $this->get($path))) {
-            throw new \Exception('MediasFile ' . $path . ' is not set');
-        }
-
-        $item->css[] = (object) [
-            'path' => $filepath,
-            'type' => $type,
-            'asset' => $asset,
-        ];
-        $item->occurences++;
-    }
-
-    private function addPresenceInJs(string $path, string $filepath, string $type, bool $asset = true): void
-    {
-        if (false === ($item = $this->get($path))) {
-            throw new \Exception('MediasFile ' . $path . ' is not set');
-        }
-
-        $item->js[] = (object) [
-            'path' => $filepath,
-            'type' => $type,
-            'asset' => $asset,
-        ];
-        $item->occurences++;
+        $item->addReference($source, $path, $type, $asset);
     }
 
     private function loadHtml(string $html): \DOMDocument
@@ -422,9 +381,8 @@ class MediasList
         $internalErrors = \libxml_use_internal_errors(true);
         $root = new \DOMDocument('1.0', 'utf-8');
         $root->preserveWhiteSpace = false;
-        // Without the declaration libxml reads the HTML as ISO-8859-1: "été.jpg"
-        // came out as "Ã©tÃ©.jpg", never matched the file, and the file looked unused.
-        $root->loadHtml('<?xml encoding="utf-8"?><html>' . $html . '</html>', \LIBXML_HTML_NOIMPLIED | \LIBXML_HTML_NODEFDTD);
+        // without the declaration libxml reads the HTML as ISO-8859-1: "été.jpg" would not match its file
+        $root->loadHTML('<?xml encoding="utf-8"?><html>' . $html . '</html>', \LIBXML_HTML_NOIMPLIED | \LIBXML_HTML_NODEFDTD);
         \libxml_clear_errors();
         \libxml_use_internal_errors($internalErrors);
         return $root;
@@ -450,6 +408,7 @@ class MediasList
 
     private function splitFilenameParts(string $file, bool $onlyImages = false): \stdClass|false
     {
+        $media = preg_quote($this->mediaRootFolder, '/');
         $type = 'media';
         $folder = '';
         $root = false;
@@ -522,10 +481,10 @@ class MediasList
             $type = 'users';
             $folder = '';
             $file = $m[1];
-        } elseif (preg_match("/^media\/(.+)\/([^\/]+)$/", $file, $m)) {
+        } elseif (preg_match("/^" . $media . "\/(.+)\/([^\/]+)$/", $file, $m)) {
             $folder = $m[1] . '/';
             $file = $m[2];
-        } elseif (preg_match("/^media\/(.+)$/", $file, $m)) {
+        } elseif (preg_match("/^" . $media . "\/(.+)$/", $file, $m)) {
             $root = true;
             $folder = '';
             $file = $m[1];
@@ -534,7 +493,7 @@ class MediasList
         }
 
         return (object) [
-            'folder' => $type . '/' . $folder,
+            'folder' => ('media' === $type ? $this->mediaRootFolder : $type) . '/' . $folder,
             'file' => $file,
             'type' => $type,
             'asset' => $asset,
@@ -543,6 +502,7 @@ class MediasList
         ];
     }
 
+    /** @return list<string> */
     private function folders(string $dir): array
     {
         $finder = Finder::create()

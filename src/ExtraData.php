@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * (c) Joffrey Demetz <joffrey.demetz@gmail.com>
  *
@@ -16,22 +18,17 @@ namespace JDZ\Medias;
  */
 class ExtraData
 {
-    protected array $data = [];
-
     /**
      * @param array<string, mixed> $data
      */
-    public function __construct(array $data = [])
-    {
-        $this->data = $data;
-    }
+    public function __construct(protected array $data = []) {}
 
     /**
      * Adds or replaces each key.
      *
      * @param array<string, mixed> $data
      */
-    public function sets(array $data): self
+    public function sets(array $data): static
     {
         foreach ($data as $key => $value) {
             $this->data[$key] = $value;
@@ -42,7 +39,7 @@ class ExtraData
     /**
      * Adds or replaces one key.
      */
-    public function set(string $name, mixed $value): self
+    public function set(string $name, mixed $value): static
     {
         $this->data[$name] = $value;
         return $this;

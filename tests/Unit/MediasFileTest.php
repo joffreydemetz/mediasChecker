@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Medias\Tests\Unit;
 
 use JDZ\Medias\MediasFile;
@@ -66,7 +68,7 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesWithDbEntries(): void
     {
         $file = new MediasFile('media/', 'photo.jpg');
-        $file->db[] = (object) ['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
+        $file->addReference('db', 'articles.image', 'media.mediafile', false);
 
         $result = $file->getOccurences('/root/');
         $this->assertSame(['articles.image (media.mediafile)'], $result);
@@ -75,7 +77,7 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesWithTmplEntries(): void
     {
         $file = new MediasFile('media/', 'photo.jpg');
-        $file->tmpl[] = (object) ['path' => '/root/templates/page.tmpl', 'type' => 'media.template-asset', 'asset' => true];
+        $file->addReference('tmpl', '/root/templates/page.tmpl', 'media.template-asset', true);
 
         $result = $file->getOccurences('/root/');
         $this->assertSame(['templates/page.tmpl (media.template-asset)'], $result);
@@ -84,7 +86,7 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesWithCssEntries(): void
     {
         $file = new MediasFile('assets/images/', 'banner.svg', 'assets');
-        $file->css[] = (object) ['path' => '/root/css/main.css', 'type' => 'assets.css-image', 'asset' => false];
+        $file->addReference('css', '/root/css/main.css', 'assets.css-image', false);
 
         $result = $file->getOccurences('/root/');
         $this->assertSame(['css/main.css (assets.css-image)'], $result);
@@ -93,9 +95,9 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesWithMixedEntries(): void
     {
         $file = new MediasFile('media/', 'photo.jpg');
-        $file->db[] = (object) ['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
-        $file->tmpl[] = (object) ['path' => '/root/templates/page.tmpl', 'type' => 'media.template-asset', 'asset' => true];
-        $file->css[] = (object) ['path' => '/root/css/main.css', 'type' => 'media.css-image', 'asset' => false];
+        $file->addReference('db', 'articles.image', 'media.mediafile', false);
+        $file->addReference('tmpl', '/root/templates/page.tmpl', 'media.template-asset', true);
+        $file->addReference('css', '/root/css/main.css', 'media.css-image', false);
 
         $result = $file->getOccurences('/root/');
         $this->assertCount(3, $result);
@@ -104,8 +106,8 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesDeduplicates(): void
     {
         $file = new MediasFile('media/', 'photo.jpg');
-        $file->db[] = (object) ['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
-        $file->db[] = (object) ['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
+        $file->addReference('db', 'articles.image', 'media.mediafile', false);
+        $file->addReference('db', 'articles.image', 'media.mediafile', false);
 
         $result = $file->getOccurences('/root/');
         $this->assertCount(1, $result);
@@ -114,7 +116,7 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesIncludesJs(): void
     {
         $file = new MediasFile('assets/images/', 'banner.svg', 'assets');
-        $file->js[] = (object) ['path' => '/root/js/app.js', 'type' => 'assets.js-image', 'asset' => false];
+        $file->addReference('js', '/root/js/app.js', 'assets.js-image', false);
 
         $result = $file->getOccurences('/root/');
         $this->assertSame(['js/app.js (assets.js-image)'], $result);
@@ -124,5 +126,31 @@ class MediasFileTest extends TestCase
     {
         // it had no default until 1.1.0: reading it threw an \Error
         $this->assertFalse((new MediasFile('media/', 'photo.jpg'))->root);
+    }
+
+    /** 2.0.0: a reference is counted as it is added */
+    public function testAddReferenceCountsIt(): void
+    {
+        $file = (new MediasFile('media/', 'photo.jpg'))->addReference('db', 'a.b', 'media.mediafile')->addReference('js', '/x.js', 'assets.js-image', true);
+
+        $this->assertSame(2, $file->occurences);
+        $this->assertEquals([(object) ['path' => 'a.b', 'type' => 'media.mediafile', 'asset' => false]], $file->db);
+        $this->assertEquals([(object) ['path' => '/x.js', 'type' => 'assets.js-image', 'asset' => true]], $file->js);
+
+        $this->expectException(\InvalidArgumentException::class);
+        $file->addReference('php', '/x.php', 'media');
+    }
+
+    /** 2.0.0: the state is written through methods */
+    public function testTheStateIsWrittenThroughMethods(): void
+    {
+        $file = (new MediasFile('media/', 'photo.jpg'))->moveTo('media/a-trier/', 'photo-1.jpg')->setIgnore();
+        $this->assertSame(['media/a-trier/', 'photo-1.jpg', true], [$file->folder, $file->name, $file->ignore]);
+
+        $file->moveTo('media/x/')->setIgnore(false);
+        $this->assertSame(['media/x/', 'photo-1.jpg', false], [$file->folder, $file->name, $file->ignore]);
+
+        $this->expectException(\Error::class);
+        $file->occurences = 0;
     }
 }

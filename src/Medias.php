@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /**
  * (c) Joffrey Demetz <joffrey.demetz@gmail.com>
  *
@@ -9,9 +11,6 @@
 
 namespace JDZ\Medias;
 
-use JDZ\Medias\MediasList;
-use JDZ\Medias\MediasFolder;
-
 /**
  * The entry point: the public folder, the folders to scan and the registry.
  *
@@ -19,23 +18,17 @@ use JDZ\Medias\MediasFolder;
  */
 class Medias
 {
-    private const DEFAULT_MEDIA_FOLDER = 'media';
-    /**
-     * The folder HTML content is matched against. Global to every instance;
-     * becomes a constructor option in 2.0.0 (see UPGRADE.md).
-     */
-    public static string $mediaRootFolder = self::DEFAULT_MEDIA_FOLDER;
-
-    protected string $publicPath;
     protected MediasList $mediaList;
 
     /**
-     * @param string $publicPath the site's public folder
+     * @param string $publicPath      the site's public folder
+     * @param string $mediaRootFolder the folder of the media under it, without a slash
      */
-    public function __construct(string $publicPath)
-    {
-        $this->publicPath = $publicPath;
-        $this->mediaList = new MediasList();
+    public function __construct(
+        protected string $publicPath,
+        protected string $mediaRootFolder = 'media',
+    ) {
+        $this->mediaList = new MediasList($mediaRootFolder);
     }
 
     /**
@@ -60,7 +53,7 @@ class Medias
     {
         $folders = [];
 
-        $folders[self::$mediaRootFolder . '/'] = new MediasFolder(self::$mediaRootFolder . '/', 'media', [
+        $folders[$this->mediaRootFolder . '/'] = new MediasFolder($this->mediaRootFolder . '/', 'media', [
             'width' => 1200,
             'height' => 1200,
         ]);
@@ -71,10 +64,10 @@ class Medias
             unset($extraData['path']);
             unset($extraData['type']);
 
-            $folders[self::$mediaRootFolder . '/' . $folder->name . '/'] = new MediasFolder(self::$mediaRootFolder . '/' . $folder->name . '/', 'media', $extraData);
+            $folders[$this->mediaRootFolder . '/' . $folder->name . '/'] = new MediasFolder($this->mediaRootFolder . '/' . $folder->name . '/', 'media', $extraData);
         }
 
-        $mediaFolders = $this->mediaList->getMediaFolders($this->publicPath, self::$mediaRootFolder . '/');
+        $mediaFolders = $this->mediaList->getMediaFolders($this->publicPath, $this->mediaRootFolder . '/');
         foreach ($mediaFolders as $mediaFolder) {
             if (!isset($folders[$mediaFolder])) {
                 $folders[$mediaFolder] = new MediasFolder($mediaFolder, 'media', [

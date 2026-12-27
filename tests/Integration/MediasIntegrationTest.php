@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Medias\Tests\Integration;
 
 use JDZ\Medias\Medias;
@@ -14,13 +16,7 @@ class MediasIntegrationTest extends TestCase
     {
         // Trailing slash required: getMediaFolders concatenates basePath + path directly
         $this->publicPath = str_replace('\\', '/', realpath(__DIR__ . '/../Fixtures/public')) . '/';
-        Medias::$mediaRootFolder = 'media';
         $this->medias = new Medias($this->publicPath);
-    }
-
-    protected function tearDown(): void
-    {
-        Medias::$mediaRootFolder = 'media';
     }
 
     public function testLoadMediaFoldersReturnsArray(): void
@@ -71,10 +67,25 @@ class MediasIntegrationTest extends TestCase
 
     public function testLoadMediaFoldersUsesCustomMediaRoot(): void
     {
-        Medias::$mediaRootFolder = 'users';
-        $folders = $this->medias->loadMediaFolders();
+        $medias = new Medias($this->publicPath, 'users');
+        $folders = $medias->loadMediaFolders();
         $this->assertArrayHasKey('users/', $folders);
         $this->assertArrayNotHasKey('media/', $folders);
+        // 2.0.0: each instance has its own (it was a static property)
+        $this->assertArrayHasKey('media/', $this->medias->loadMediaFolders());
+    }
+
+    /** 2.0.0: the references are looked for under that folder too (only `media/` was read) */
+    public function testACustomMediaRootIsUsedByTheParsers(): void
+    {
+        $list = (new Medias($this->publicPath, 'files'))->getMedialist();
+        $list->loadFiles([(object) ['folder' => 'files/2024/', 'name' => 'a.jpg', 'type' => 'media']]);
+        $list->parseDatabaseContentValue('<img src="/files/2024/a.jpg"><img src="/media/b.jpg">', 'page', 'content');
+        $list->parseDatabaseFieldValue('2024/a.jpg', 'page', 'image', 'files/');
+
+        $this->assertSame(['files/2024/a.jpg'], array_keys($list->all()));
+        $this->assertSame(2, $list->get('files/2024/a.jpg')?->occurences);
+        $this->assertSame('media', $list->get('files/2024/a.jpg')->type);
     }
 
     public function testLoadMediafilesReturnsFileObjects(): void

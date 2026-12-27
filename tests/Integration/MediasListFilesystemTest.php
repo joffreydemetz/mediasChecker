@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JDZ\Medias\Tests\Integration;
 
-use JDZ\Medias\Medias;
 use JDZ\Medias\MediasFile;
 use JDZ\Medias\MediasList;
 use PHPUnit\Framework\TestCase;
@@ -18,12 +19,6 @@ class MediasListFilesystemTest extends TestCase
         $this->fixturesPath = str_replace('\\', '/', realpath(__DIR__ . '/../Fixtures')) . '/';
         $this->publicPath = $this->fixturesPath . 'public/';
         $this->list = new MediasList();
-        Medias::$mediaRootFolder = 'media';
-    }
-
-    protected function tearDown(): void
-    {
-        Medias::$mediaRootFolder = 'media';
     }
 
     // ── files() ──────────────────────────────────────────────────
