@@ -93,8 +93,8 @@ class MediasListTest extends TestCase
     public function testLoadFilesAddsAllFiles(): void
     {
         $files = [
-            (object)['folder' => 'media/', 'name' => 'a.jpg', 'type' => 'media'],
-            (object)['folder' => 'media/', 'name' => 'b.png', 'type' => 'media'],
+            (object) ['folder' => 'media/', 'name' => 'a.jpg', 'type' => 'media'],
+            (object) ['folder' => 'media/', 'name' => 'b.png', 'type' => 'media'],
         ];
         $this->list->loadFiles($files);
 
@@ -106,7 +106,7 @@ class MediasListTest extends TestCase
     public function testLoadFilesSetsPhysicalTrue(): void
     {
         $files = [
-            (object)['folder' => 'media/', 'name' => 'a.jpg', 'type' => 'media'],
+            (object) ['folder' => 'media/', 'name' => 'a.jpg', 'type' => 'media'],
         ];
         $this->list->loadFiles($files);
 

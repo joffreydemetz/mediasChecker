@@ -66,7 +66,7 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesWithDbEntries(): void
     {
         $file = new MediasFile('media/', 'photo.jpg');
-        $file->db[] = (object)['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
+        $file->db[] = (object) ['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
 
         $result = $file->getOccurences('/root/');
         $this->assertSame(['articles.image (media.mediafile)'], $result);
@@ -75,7 +75,7 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesWithTmplEntries(): void
     {
         $file = new MediasFile('media/', 'photo.jpg');
-        $file->tmpl[] = (object)['path' => '/root/templates/page.tmpl', 'type' => 'media.template-asset', 'asset' => true];
+        $file->tmpl[] = (object) ['path' => '/root/templates/page.tmpl', 'type' => 'media.template-asset', 'asset' => true];
 
         $result = $file->getOccurences('/root/');
         $this->assertSame(['templates/page.tmpl (media.template-asset)'], $result);
@@ -84,7 +84,7 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesWithCssEntries(): void
     {
         $file = new MediasFile('assets/images/', 'banner.svg', 'assets');
-        $file->css[] = (object)['path' => '/root/css/main.css', 'type' => 'assets.css-image', 'asset' => false];
+        $file->css[] = (object) ['path' => '/root/css/main.css', 'type' => 'assets.css-image', 'asset' => false];
 
         $result = $file->getOccurences('/root/');
         $this->assertSame(['css/main.css (assets.css-image)'], $result);
@@ -93,9 +93,9 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesWithMixedEntries(): void
     {
         $file = new MediasFile('media/', 'photo.jpg');
-        $file->db[] = (object)['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
-        $file->tmpl[] = (object)['path' => '/root/templates/page.tmpl', 'type' => 'media.template-asset', 'asset' => true];
-        $file->css[] = (object)['path' => '/root/css/main.css', 'type' => 'media.css-image', 'asset' => false];
+        $file->db[] = (object) ['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
+        $file->tmpl[] = (object) ['path' => '/root/templates/page.tmpl', 'type' => 'media.template-asset', 'asset' => true];
+        $file->css[] = (object) ['path' => '/root/css/main.css', 'type' => 'media.css-image', 'asset' => false];
 
         $result = $file->getOccurences('/root/');
         $this->assertCount(3, $result);
@@ -104,8 +104,8 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesDeduplicates(): void
     {
         $file = new MediasFile('media/', 'photo.jpg');
-        $file->db[] = (object)['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
-        $file->db[] = (object)['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
+        $file->db[] = (object) ['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
+        $file->db[] = (object) ['path' => 'articles.image', 'type' => 'media.mediafile', 'asset' => false];
 
         $result = $file->getOccurences('/root/');
         $this->assertCount(1, $result);
@@ -114,7 +114,7 @@ class MediasFileTest extends TestCase
     public function testGetOccurencesIncludesJs(): void
     {
         $file = new MediasFile('assets/images/', 'banner.svg', 'assets');
-        $file->js[] = (object)['path' => '/root/js/app.js', 'type' => 'assets.js-image', 'asset' => false];
+        $file->js[] = (object) ['path' => '/root/js/app.js', 'type' => 'assets.js-image', 'asset' => false];
 
         $result = $file->getOccurences('/root/');
         $this->assertSame(['js/app.js (assets.js-image)'], $result);

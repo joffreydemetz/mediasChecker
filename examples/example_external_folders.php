@@ -2,7 +2,7 @@
 
 /**
  * Example: Loading MediaFolders outside the Medias class
- * 
+ *
  * This example demonstrates how to manually create MediaFolder instances
  * and load them without using the loadMediaFolders() method.
  */
@@ -37,14 +37,14 @@ $folders['media/'] = new MediasFolder('media/', 'media', [
 
 // 2. Add custom configured folders (if you have them)
 $configFolders = [
-    (object)[
+    (object) [
         'name' => 'gallery',
         'path' => 'media/gallery/',
         'type' => 'media',
         'width' => 800,
         'height' => 600,
     ],
-    (object)[
+    (object) [
         'name' => 'products',
         'path' => 'media/products/',
         'type' => 'media',
@@ -54,7 +54,7 @@ $configFolders = [
 ];
 
 foreach ($configFolders as $folder) {
-    $extraData = (array)$folder;
+    $extraData = (array) $folder;
     unset($extraData['name']);
     unset($extraData['path']);
     unset($extraData['type']);
@@ -62,7 +62,7 @@ foreach ($configFolders as $folder) {
     $folders['media/' . $folder->name . '/'] = new MediasFolder(
         'media/' . $folder->name . '/',
         'media',
-        $extraData
+        $extraData,
     );
 }
 
